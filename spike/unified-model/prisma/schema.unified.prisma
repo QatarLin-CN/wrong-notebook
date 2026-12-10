@@ -1,0 +1,77 @@
+// M1 统一数据模型草案（增补模型），依据实施规划 3.5 与 8.2。
+// 说明：本文件为「增量模型」评审稿，不替换 wrong-notebook 现有 prisma/schema.prisma；
+// 正式落地时须与基座模型合并后运行 prisma validate / migrate dev。
+
+model UnifiedQuestion {
+  id              String   @id @default(cuid())     // 统一主键
+  legacyIds       String?                            // JSON: {exameow:{id,type}, wrongNotebook:{...}}
+  questionType    String                             // wrong-notebook 枚举 + custom_N
+  stem            String
+  optionsJson     String?                            // {"A":"..."} 结构化选项（补错题侧缺口）
+  answer          String                             // 规范化答案
+  analysis        String?
+  aiAnalysis      String?                            // 补 exameow 独立 AI 讲解
+  difficultyStars Int?                               // 1~5
+  difficultyLevel String?                            // easy/medium/hard/harder
+  subjectId       String?
+  chapter         String?                            // 兼容 exameow 单章节
+  knowledgeTagIds String?                            // JSON 数组，树形标签
+  mediaJson       String?                            // [{id,target,optionIndex}] 支持选项级配图
+  score           Float?
+  source          String                             // ai-generated|csv-import|xlsx-import|ocr|shared-bank
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model WrongQuestionStat {
+  bankId              String                         // exameow 题库上下文（C4）
+  questionId          String
+  wrongCount          Int      @default(0)
+  consecutiveCorrect  Int      @default(0)
+  lastWrongAt         DateTime?
+  masteryProbability  Float?
+  masteryLevel        Int      @default(0)           // 0新/1复习中/2已掌握
+  reviewScheduleJson  String?                        // 艾宾浩斯 1/2/4/7/15/30
+  retired             Boolean  @default(false)       // 默认关闭，可配置开启
+
+  @@id([bankId, questionId])
+}
+
+model PracticeBank {
+  id        String   @id @default(cuid())            // exameow QuestionBank（用户题库）
+  name      String
+  ownerId   String
+  createdAt DateTime @default(now())
+}
+
+model ExamPublication {
+  id               String   @id @default(cuid())
+  paperId          String
+  code             String   @unique
+  adminToken       String
+  startAt          DateTime
+  endAt            DateTime
+  durationMinutes  Int
+  requireIdentity  Boolean  @default(true)           // D3 防作弊：身份绑定
+  allowIpRanges    String?                           // D3 防作弊：JSON 数组
+  shuffleQuestions Boolean  @default(true)           // D3 防作弊：题目/选项乱序
+  createdAt        DateTime @default(now())
+}
+
+model ExamSubmission {
+  id             String   @id @default(cuid())
+  publicationId  String
+  name           String
+  candidateKey   String                              // 加盐身份绑定键，不明文存学号
+  answersJson    String
+  score          Float
+  totalScore     Float
+  correctCount   Int
+  pendingCount   Int
+  durationSec    Int
+  ip             String?                             // 防作弊留痕
+  userAgent      String?                             // 防作弊留痕
+  focusLossCount Int      @default(0)                // 切屏/失焦计数
+  eventJson      String?                             // 行为时间线
+  submittedAt    DateTime @default(now())
+}

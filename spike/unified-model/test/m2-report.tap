@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: 用例1 题干/答案/题型/选项往返（exameow 5 种题型）
+ok 1 - 用例1 题干/答案/题型/选项往返（exameow 5 种题型）
+  ---
+  duration_ms: 4.4913
+  type: 'test'
+  ...
+# Subtest: 用例2 错题统计一致性：默认保留基座行为 / 可选开启自动移出
+ok 2 - 用例2 错题统计一致性：默认保留基座行为 / 可选开启自动移出
+  ---
+  duration_ms: 2.6637
+  type: 'test'
+  ...
+# Subtest: 用例3 在线考试闭环与防作弊（乱序判分、幂等、时间窗、身份、IP、留痕）
+ok 3 - 用例3 在线考试闭环与防作弊（乱序判分、幂等、时间窗、身份、IP、留痕）
+  ---
+  duration_ms: 2.2364
+  type: 'test'
+  ...
+# Subtest: 用例4 图片迁移：题干级与选项级配图转文件引用
+ok 4 - 用例4 图片迁移：题干级与选项级配图转文件引用
+  ---
+  duration_ms: 0.3238
+  type: 'test'
+  ...
+# Subtest: 用例5 题库命名隔离：同名用户题库与共享题库不冲突
+ok 5 - 用例5 题库命名隔离：同名用户题库与共享题库不冲突
+  ---
+  duration_ms: 0.2119
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 131.8452
