@@ -9,8 +9,17 @@ const logger = createLogger('proxy');
 /** 登录与否都能访问的公开页面：使用协议要在 /initialize 未登录时也能打开 */
 const PUBLIC_PATHS = ["/eula"];
 
+/**
+ * 在线考试作答页免登录放行（地基闭合链条 G-D-UI）：
+ * 考生凭 code 进入 /exam-link/[code] 作答，无平台账号。
+ * 精确匹配两段路径，成绩页 /exam-link/[code]/results（教师端）不在内，仍受登录代理保护；
+ * 且两个页面对应的 API 各自有鉴权：作答 API 按 code 时间窗，成绩 API withUser + adminToken。
+ */
+const PUBLIC_EXACT_PATTERNS: RegExp[] = [/^\/exam-link\/[^/]+\/?$/];
+
 function isPublicPath(path: string): boolean {
-    return PUBLIC_PATHS.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+    if (PUBLIC_PATHS.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) return true;
+    return PUBLIC_EXACT_PATTERNS.some((pattern) => pattern.test(path));
 }
 
 export async function proxy(req: NextRequest) {

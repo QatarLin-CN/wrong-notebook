@@ -56,7 +56,13 @@ next-env.d.ts
 /config/minimax-code.json
 /config/background-tasks.json
 /config/tts-cache/
+# 一次性初始化 token（含敏感凭据，禁止入库）
+/config/setup-token
 dist-scripts
+
+# 本地遗留/临时产物（S7 WARN-3 / 上线必办第 7 项）
+undefined/
+prisma/schema.prisma.bak-*
 
 # Playwright
 /playwright-report/
@@ -67,6 +73,8 @@ dist-scripts
 # Local Database
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite-journal
 

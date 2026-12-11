@@ -114,6 +114,11 @@ LABEL org.opencontainers.image.source="https://github.com/margrop/wrong-notebook
       org.opencontainers.image.revision="${APP_REVISION}" \
       org.opencontainers.image.version="${APP_VERSION}"
 
+# 显式降权到非 root 运行（S6 F-04 / trivy DS-0002）。
+# docker-entrypoint.sh 对非 root 启动有原生兼容分支（RUN_AS=""），数据/配置目录已在上方 chown 给 nextjs。
+# 部署提示：若挂载数据卷，请确保宿主目录属主为 uid 1001（nextjs），否则 SQLite 写入会 SQLITE_READONLY。
+USER nextjs
+
 EXPOSE 3000
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=45s --retries=4 \

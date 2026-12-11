@@ -80,6 +80,22 @@ describe('proxy', () => {
             expect(response).toBeNull();
         });
 
+        it('在线考试作答页 /exam-link/[code] 未登录放行（考生免登录）', async () => {
+            vi.mocked(getToken).mockResolvedValue(null);
+            const response = await proxy(new NextRequest('http://localhost:3000/exam-link/LIVE2026'));
+            // 公开页返回 NextResponse.next()（x-middleware-next），不重定向到登录
+            expect(response?.headers.get('location')).toBeFalsy();
+            expect(response?.headers.get('x-middleware-next')).toBe('1');
+        });
+
+        it('成绩页 /exam-link/[code]/results 未登录仍重定向登录（教师端）', async () => {
+            vi.mocked(getToken).mockResolvedValue(null);
+            const response = await proxy(new NextRequest('http://localhost:3000/exam-link/LIVE2026/results'));
+            expect(response?.status).toBe(307);
+            expect(response?.headers.get('location')).toContain('/login');
+            expect(response?.headers.get('location')).toContain('callbackUrl=');
+        });
+
         it('应该保留查询参数在 callbackUrl 中', async () => {
             vi.mocked(getToken).mockResolvedValue(null);
 

@@ -667,3 +667,96 @@ model TelemetryError {
   @@index([forwardedAt, createdAt])
   @@index([fingerprint, createdAt])
 }
+
+// ===== 统一数据模型（地基闭合链条 G-A；来源：unified-model-spike/prisma/schema.unified.prisma）=====
+// 依据《教学全流程工具自研实施规划-审核稿-v1.md》3.5 + 8.2；增量合并，不替换基座模型。
+// candidateKey 为加盐身份绑定键，不明文存学号；candidateKey 加盐逻辑在应用层实现。
+
+/// 统一题目模型：exameow 与 wrong-notebook 题目形态的统一落点
+model UnifiedQuestion {
+  id              String   @id @default(cuid())
+  legacyIds       String?
+  questionType    String
+  stem            String
+  optionsJson     String?
+  answer          String
+  analysis        String?
+  aiAnalysis      String?
+  difficultyStars Int?
+  difficultyLevel String?
+  subjectId       String?
+  chapter         String?
+  knowledgeTagIds String?
+  mediaJson       String?
+  score           Float?
+  source          String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([questionType])
+  @@index([subjectId])
+}
+
+/// 错题统计：exameow 题库上下文（bankId）下的连续答对/错误次数
+model WrongQuestionStat {
+  bankId              String
+  questionId          String
+  wrongCount          Int      @default(0)
+  consecutiveCorrect  Int      @default(0)
+  lastWrongAt         DateTime?
+  masteryProbability  Float?
+  masteryLevel        Int      @default(0)
+  reviewScheduleJson  String?
+  retired             Boolean  @default(false)
+
+  @@id([bankId, questionId])
+}
+
+/// 练习题库：exameow QuestionBank（用户题库）落点
+model PracticeBank {
+  id        String   @id @default(cuid())
+  name      String
+  ownerId   String
+  createdAt DateTime @default(now())
+
+  @@index([ownerId])
+}
+
+/// 在线考试发布：D3 防作弊准入/过程字段
+model ExamPublication {
+  id               String   @id @default(cuid())
+  paperId          String
+  code             String   @unique
+  adminToken       String
+  startAt          DateTime
+  endAt            DateTime
+  durationMinutes  Int
+  requireIdentity  Boolean  @default(true)
+  allowIpRanges    String?
+  shuffleQuestions Boolean  @default(true)
+  createdAt        DateTime @default(now())
+
+  @@index([paperId])
+}
+
+/// 在线作答提交：按 questionId 判分（乱序无关），含防作弊留痕
+model ExamSubmission {
+  id             String   @id @default(cuid())
+  publicationId  String
+  name           String
+  candidateKey   String
+  answersJson    String
+  score          Float
+  totalScore     Float
+  correctCount   Int
+  pendingCount   Int
+  durationSec    Int
+  ip             String?
+  userAgent      String?
+  focusLossCount Int      @default(0)
+  eventJson      String?
+  submittedAt    DateTime @default(now())
+
+  @@unique([publicationId, candidateKey])
+  @@index([publicationId])
+}
