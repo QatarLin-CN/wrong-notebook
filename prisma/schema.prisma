@@ -52,6 +52,7 @@ model User {
   importBatches ImportBatch[]
   customQuestionTypes CustomQuestionType[]
   examAnswerSheets ExamAnswerSheet[]
+  tutorSessions    TutorSession[] // M3 对话陪练会话
   notebookShares NotebookShare[] @relation("NotebookShareMember")
   invitedNotebookShares NotebookShare[] @relation("NotebookShareInviter")
 }
@@ -690,11 +691,15 @@ model UnifiedQuestion {
   mediaJson       String?
   score           Float?
   source          String
+  // M3：题目所属用户题库（exameow QuestionBank 落点）；为空表示不绑定题库
+  practiceBankId  String?
+  practiceBank    PracticeBank? @relation(fields: [practiceBankId], references: [id], onDelete: SetNull)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
   @@index([questionType])
   @@index([subjectId])
+  @@index([practiceBankId])
 }
 
 /// 错题统计：exameow 题库上下文（bankId）下的连续答对/错误次数
@@ -718,6 +723,8 @@ model PracticeBank {
   name      String
   ownerId   String
   createdAt DateTime @default(now())
+
+  questions UnifiedQuestion[] // M3：用户题库中的统一题目
 
   @@index([ownerId])
 }
@@ -759,4 +766,25 @@ model ExamSubmission {
 
   @@unique([publicationId, candidateKey])
   @@index([publicationId])
+}
+
+/// M3 对话陪练会话：保存一题一题陪学的进度与答题留痕。
+/// 标准答案不存会话表，判分与讲解时从 UnifiedQuestion 现取，避免会话快照过期。
+model TutorSession {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bankId      String?   // 来源题库（PracticeBank.id），为空表示全局选题
+  mode        String    // sequential | random | mock | wrong
+  questionIds String    // JSON 数组：本轮题目顺序
+  index       Int       @default(0)
+  answersJson String    @default("{}") // JSON：questionId -> {answer,isCorrect,correctAnswer,analysis,selfCorrect,at}
+  status      String    @default("active") // active | finished
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId, status, createdAt])
+  @@index([bankId])
 }
