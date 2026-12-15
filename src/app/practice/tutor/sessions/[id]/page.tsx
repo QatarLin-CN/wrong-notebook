@@ -13,6 +13,7 @@ import { apiClient } from "@/lib/api-client";
 import { getApiErrorMessage } from "@/lib/error-message";
 import { usePageTitle } from "@/lib/page-title";
 import { getSocraticPrompts } from "@/lib/tutor/tutor-prompts";
+import { TutorFollowupPanel } from "@/components/tutor/tutor-followup-panel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -99,6 +100,9 @@ export default function TutorSessionPage() {
     const [summary, setSummary] = useState<Summary | null>(null);
     const [suggestion, setSuggestion] = useState("");
     const [finishing, setFinishing] = useState(false);
+    const [followupOpen, setFollowupOpen] = useState(false);
+    // 答错后答案默认折叠，进入追问或主动揭示后才展开
+    const [answerUnlocked, setAnswerUnlocked] = useState(false);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -108,6 +112,8 @@ export default function TutorSessionPage() {
             setView(v);
             setRevealed(0);
             setText(""); setSingle(""); setMulti([]);
+            setFollowupOpen(false);
+            setAnswerUnlocked(false);
             try { localStorage.setItem(LAST_SESSION_KEY, v.id); } catch { /* 忽略 */ }
             if (v.status === "finished") {
                 const done = await apiClient.post<{ summary: Summary; suggestion: string }>(
@@ -185,6 +191,8 @@ export default function TutorSessionPage() {
                 setView(res);
                 setRevealed(0);
                 setText(""); setSingle(""); setMulti([]);
+                setFollowupOpen(false);
+                setAnswerUnlocked(false);
             }
         } catch (error) {
             setActionError(getApiErrorMessage(error) ?? "进入下一题失败，请重试");
@@ -351,12 +359,35 @@ export default function TutorSessionPage() {
                                             <div className="min-w-0 flex-1 rounded-xl rounded-tl-sm bg-muted px-3 py-2 text-sm space-y-2">
                                                 <p className="font-medium">
                                                     {answered.isCorrect === true ? "答对了，继续保持这个思路。" :
-                                                     answered.isCorrect === false ? "这道题没答对，我们看一眼关键点。" :
+                                                     answered.isCorrect === false ? "这道题没答对 —— 先别急着看答案，试着自己再想想。" :
                                                      "已记录你的作答（主观题需自评，这里先给出参考答案）。"}
                                                 </p>
-                                                <p><span className="text-muted-foreground">参考答案：</span>{answered.correctAnswer || "（无）"}</p>
-                                                {answered.analysis && (
-                                                    <p className="whitespace-pre-wrap"><span className="text-muted-foreground">解析：</span>{answered.analysis}</p>
+                                                {/* 答错且未解锁时折叠答案，引导先做追问 */}
+                                                {(answered.isCorrect !== false || answerUnlocked) && (
+                                                    <>
+                                                        <p><span className="text-muted-foreground">参考答案：</span>{answered.correctAnswer || "（无）"}</p>
+                                                        {answered.analysis && (
+                                                            <p className="whitespace-pre-wrap"><span className="text-muted-foreground">解析：</span>{answered.analysis}</p>
+                                                        )}
+                                                    </>
+                                                )}
+                                                {answered.isCorrect === false && !answerUnlocked && (
+                                                    <div className="flex flex-wrap gap-2 pt-1">
+                                                        <Button
+                                                            size="sm"
+                                                            onClick={() => { setFollowupOpen(true); }}
+                                                        >
+                                                            <MessageCircle className="mr-1.5 h-4 w-4" />
+                                                            跟着追问再想想（推荐）
+                                                        </Button>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            onClick={() => setAnswerUnlocked(true)}
+                                                        >
+                                                            不看提示，直接看答案
+                                                        </Button>
+                                                    </div>
                                                 )}
                                             </div>
                                         </div>
@@ -409,6 +440,15 @@ export default function TutorSessionPage() {
                                 )}
                             </CardContent>
                         </Card>
+
+                        {followupOpen && answered && question && (
+                            <TutorFollowupPanel
+                                sessionId={view.id}
+                                questionId={question.id}
+                                wrongAnswer={answered.answer}
+                                onRevealed={() => { setAnswerUnlocked(true); setFollowupOpen(false); }}
+                            />
+                        )}
 
                         {answered && (
                             <div className="flex justify-end">

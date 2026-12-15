@@ -53,6 +53,7 @@ model User {
   customQuestionTypes CustomQuestionType[]
   examAnswerSheets ExamAnswerSheet[]
   tutorSessions    TutorSession[] // M3 对话陪练会话
+  tutorFollowups   TutorFollowup[] // M3-Followup 多轮追问对话
   notebookShares NotebookShare[] @relation("NotebookShareMember")
   invitedNotebookShares NotebookShare[] @relation("NotebookShareInviter")
 }
@@ -787,4 +788,25 @@ model TutorSession {
 
   @@index([userId, status, createdAt])
   @@index([bankId])
+}
+
+/// M3-Followup 多轮追问对话：学生答错后按错误模式逐轮引导，不剧透答案。
+/// 只保存追问状态与对话留痕；正确答案从 UnifiedQuestion 现取，绝不落入本表。
+model TutorFollowup {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId       String   // 所属 TutorSession.id（逻辑关联，不建 FK 以兼容删除会话场景）
+  questionId      String   // 触发追问的题目
+  errorMode       String   // carry_add | borrow_sub | chain_ops | compare_sign | word_problem | number_sense | generic
+  round           Int      @default(0) // 已执行追问轮次 0~3
+  status          String   @default("probing") // probing | resolved | revealed | exhausted
+  firstWrongAnswer String  // 学生首次错误答案（留痕，非正确答案）
+  turnsJson       String   @default("[]") // JSON：FollowupTurn[] {round,prompt,studentResponse,correct}
+  revealed        Boolean  @default(false) // 是否已向学生揭示答案
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId, status, createdAt])
+  @@index([sessionId, questionId])
 }
