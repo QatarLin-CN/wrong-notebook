@@ -12,6 +12,7 @@ import { MarkdownRenderer } from "@/components/markdown-renderer";
 import { PracticeResultCard } from "@/components/practice-result-card";
 import { QuestionFigure } from "@/components/question-figure";
 import { PracticeQuickEntries } from "@/components/practice/quick-entries";
+import { TutorEntryCard } from "@/components/practice/tutor-entry-card";
 import { DifficultyPicker, DifficultySelect } from "@/components/practice/difficulty-picker";
 import { GenerateButton } from "@/components/practice/generate-button";
 import { PracticeSourcePicker } from "@/components/practice/source-picker";
@@ -206,6 +207,7 @@ function PracticeRoot() {
     return (
         <div className="mx-auto max-w-6xl space-y-6">
             <PageHeader title={t.practice.history?.title || t.practice.title} description={t.practice.history?.subtitle || t.practice.subtitle} />
+            <TutorEntryCard />
             <PracticeQuickEntries />
 
             <PracticeHistory />
